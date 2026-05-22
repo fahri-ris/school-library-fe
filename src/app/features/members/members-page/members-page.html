@@ -1,0 +1,212 @@
+<div>
+  <div class="page-header">
+    <h2 class="page-title">Members</h2>
+    <p-button label="New Member" icon="pi pi-plus" (onClick)="openNewDialog()" />
+  </div>
+
+  <!-- Filters -->
+  <div class="filter-bar">
+    <input pInputText placeholder="Search name"
+           [value]="search"
+           (input)="onSearch($any($event.target).value)"
+           style="width: 280px;" />
+
+    <p-select [options]="genderOptions" [(ngModel)]="selectedGender"
+              placeholder="All Genders" [showClear]="true"
+              (onChange)="onFilterChange()" style="width: 160px;" />
+
+    <p-select [options]="statusOptions" [(ngModel)]="selectedStatus"
+              placeholder="All Statuses" [showClear]="true"
+              (onChange)="onFilterChange()" style="width: 180px;" />
+  </div>
+
+  <p-table
+    [value]="members"
+    [lazy]="true"
+    [paginator]="true"
+    [rows]="10"
+    [rowsPerPageOptions]="[10, 25, 50]"
+    [totalRecords]="totalRecords"
+    [loading]="loading"
+    (onLazyLoad)="onLazyLoad($event)"
+    [tableStyle]="{ 'min-width': '55rem' }">
+
+    <ng-template #header>
+      <tr>
+        <th>Student Number</th>
+        <th>Name</th>
+        <th>Gender</th>
+        <th>Class</th>
+        <th>Email</th>
+        <th>Join Date</th>
+        <th style="text-align:center">Status</th>
+        <th style="text-align:center">Actions</th>
+      </tr>
+    </ng-template>
+
+    <ng-template #body let-member>
+      <tr>
+        <td>{{ member.studentNumber }}</td>
+        <td>{{ member.name }}</td>
+        <td>{{ member.gender }}</td>
+        <td>{{ member.className }}</td>
+        <td>{{ member.email || '-' }}</td>
+        <td>{{ member.joinDate }}</td>
+        <td style="text-align:center">
+          <p-tag [value]="member.status" severity="success" />
+        </td>
+        <td style="text-align:center">
+          <p-button icon="pi pi-eye" [rounded]="true" [text]="true" severity="info"
+                    pTooltip="View Detail" (onClick)="openDetailDialog(member)" />
+          <p-button icon="pi pi-pencil" [rounded]="true" [text]="true" severity="warn"
+                    pTooltip="Edit" (onClick)="openEditDialog(member)" />
+          <p-button icon="pi pi-trash" [rounded]="true" [text]="true" severity="danger"
+                    pTooltip="Delete" (onClick)="confirmDelete(member)" />
+        </td>
+      </tr>
+    </ng-template>
+
+    <ng-template #emptymessage>
+      <tr>
+        <td colspan="8" style="text-align:center; padding: 2rem;">
+          <i class="pi pi-users" style="font-size: 2rem;"></i>
+          <div style="margin-top: 0.5rem;">No members found</div>
+        </td>
+      </tr>
+    </ng-template>
+  </p-table>
+</div>
+
+<p-dialog [header]="isEditMode ? 'Edit Member' : 'New Member'"
+          [(visible)]="showFormDialog"
+          [modal]="true"
+          [style]="{ width: '560px' }"
+          [draggable]="false">
+
+  <form [formGroup]="memberForm" (ngSubmit)="submitForm()">
+    <div class="form-body">
+
+      <div class="form-row">
+        <div class="form-field grow">
+          <label>Name <span style="color:red">*</span></label>
+          <input pInputText formControlName="name" placeholder="Full name" />
+          @if (hasError('name')) {
+            <small style="color:red">{{ getError('name') }}</small>
+          }
+        </div>
+        <div class="form-field grow">
+          <label>Student Number <span style="color:red">*</span></label>
+          <input pInputText formControlName="studentNumber" placeholder="NIS" />
+          @if (hasError('studentNumber')) {
+            <small style="color:red">{{ getError('studentNumber') }}</small>
+          }
+        </div>
+      </div>
+
+      <div class="form-row">
+        <div class="form-field grow">
+          <label>Gender <span style="color:red">*</span></label>
+          <p-select [options]="genderOptions" formControlName="gender" placeholder="Select gender" />
+          @if (hasError('gender')) {
+            <small style="color:red">{{ getError('gender') }}</small>
+          }
+        </div>
+        <div class="form-field grow">
+          <label>Class <span style="color:red">*</span></label>
+          <input pInputText formControlName="className" placeholder="XII IPA 2" />
+          @if (hasError('className')) {
+            <small style="color:red">{{ getError('className') }}</small>
+          }
+        </div>
+      </div>
+
+      <div class="form-row">
+        <div class="form-field grow">
+          <label>Email</label>
+          <input pInputText formControlName="email" placeholder="email@school.id" />
+          @if (hasError('email')) {
+            <small style="color:red">{{ getError('email') }}</small>
+          }
+        </div>
+        <div class="form-field grow">
+          <label>Phone Number</label>
+          <input pInputText formControlName="phoneNumber" placeholder="08xxxxxxxxxx" />
+          @if (hasError('phoneNumber')) {
+            <small style="color:red">{{ getError('phoneNumber') }}</small>
+          }
+        </div>
+      </div>
+
+      <div class="form-field">
+        <label>Address</label>
+        <input pInputText formControlName="address" placeholder="Full address" />
+      </div>
+
+      <div class="form-field">
+        <label>Join Date <span style="color:red">*</span></label>
+        <p-datepicker formControlName="joinDate" [showIcon]="true" dateFormat="yy-mm-dd" appendTo="body"/>
+        @if (hasError('joinDate')) {
+          <small style="color:red">{{ getError('joinDate') }}</small>
+        }
+      </div>
+
+    </div>
+
+    <div class="dialog-actions">
+      <p-button label="Cancel" severity="secondary" [outlined]="true" type="button" (onClick)="showFormDialog = false" />
+      <p-button label="Save" type="submit" [loading]="submitting" />
+    </div>
+  </form>
+</p-dialog>
+
+<p-dialog header="Member Detail"
+          [(visible)]="showDetailDialog"
+          [modal]="true"
+          [style]="{ width: '500px' }"
+          [draggable]="false">
+
+  @if (selectedMember) {
+    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; margin-top: 0.5rem;">
+      <div>
+        <div style="font-weight:600; font-size: 0.85rem;">Student Number</div>
+        <div>{{ selectedMember.studentNumber }}</div>
+      </div>
+      <div>
+        <div style="font-weight:600; font-size: 0.85rem;">Status</div>
+        <p-tag [value]="selectedMember.status" severity="success" />
+      </div>
+      <div>
+        <div style="font-weight:600; font-size: 0.85rem;">Name</div>
+        <div>{{ selectedMember.name }}</div>
+      </div>
+      <div>
+        <div style="font-weight:600; font-size: 0.85rem;">Gender</div>
+        <div>{{ selectedMember.gender }}</div>
+      </div>
+      <div>
+        <div style="font-weight:600; font-size: 0.85rem;">Class</div>
+        <div>{{ selectedMember.className }}</div>
+      </div>
+      <div>
+        <div style="font-weight:600; font-size: 0.85rem;">Join Date</div>
+        <div>{{ selectedMember.joinDate }}</div>
+      </div>
+      <div>
+        <div style="font-weight:600; font-size: 0.85rem;">Email</div>
+        <div>{{ selectedMember.email || '-' }}</div>
+      </div>
+      <div>
+        <div style="font-weight:600; font-size: 0.85rem;">Phone</div>
+        <div>{{ selectedMember.phoneNumber || '-' }}</div>
+      </div>
+      <div style="grid-column: 1 / -1;">
+        <div style="font-weight:600; font-size: 0.85rem;">Address</div>
+        <div>{{ selectedMember.address || '-' }}</div>
+      </div>
+    </div>
+  }
+
+  <div class="dialog-actions">
+    <p-button label="Close" severity="secondary" (onClick)="showDetailDialog = false" />
+  </div>
+</p-dialog>

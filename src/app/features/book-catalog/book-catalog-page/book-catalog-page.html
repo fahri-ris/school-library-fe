@@ -1,0 +1,208 @@
+<div>
+  <div class="page-header">
+    <h2 class="page-title">Book Catalog</h2>
+    <p-button label="New Book" icon="pi pi-plus" (onClick)="openNewDialog()" />
+  </div>
+
+  <div class="filter-bar">
+    <input pInputText placeholder="Search title or code"
+           [value]="search"
+           (input)="onSearch($any($event.target).value)"
+           style="width: 260px;" />
+
+    <p-select [options]="categoryOptions" [(ngModel)]="selectedCategory"
+              placeholder="All Categories" [showClear]="true"
+              (onChange)="onFilterChange()" style="width: 180px;" />
+
+    <p-select [options]="statusOptions" [(ngModel)]="selectedStatus"
+              placeholder="All Statuses" [showClear]="true"
+              (onChange)="onFilterChange()" style="width: 180px;" />
+  </div>
+
+  <p-table
+    [value]="books"
+    [lazy]="true"
+    [paginator]="true"
+    [rows]="10"
+    [rowsPerPageOptions]="[10, 25, 50]"
+    [totalRecords]="totalRecords"
+    [loading]="loading"
+    (onLazyLoad)="onLazyLoad($event)"
+    [tableStyle]="{ 'min-width': '60rem' }">
+
+    <ng-template #header>
+      <tr>
+        <th>Code</th>
+        <th>Title</th>
+        <th>Category</th>
+        <th>Author</th>
+        <th style="text-align:center">Stock</th>
+        <th style="text-align:center">Available</th>
+        <th style="text-align:center">Status</th>
+        <th style="text-align:center">Actions</th>
+      </tr>
+    </ng-template>
+
+    <ng-template #body let-book>
+      <tr>
+        <td>{{ book.bookCode }}</td>
+        <td>{{ book.title }}</td>
+        <td>{{ book.category }}</td>
+        <td>{{ book.author }}</td>
+        <td style="text-align:center">{{ book.stock }}</td>
+        <td style="text-align:center">{{ book.availableStock }}</td>
+        <td style="text-align:center">
+          <p-tag [value]="book.status" [severity]="getStatusSeverity(book.status)" />
+        </td>
+        <td style="text-align:center">
+          <p-button icon="pi pi-eye" [rounded]="true" [text]="true" severity="info" tooltipPosition="bottom"
+                    pTooltip="View Detail" (onClick)="openDetailDialog(book)" />
+          <p-button icon="pi pi-pencil" [rounded]="true" [text]="true" severity="warn" tooltipPosition="bottom"
+                    pTooltip="Edit" (onClick)="openEditDialog(book)" />
+          <p-button icon="pi pi-trash" [rounded]="true" [text]="true" severity="danger" tooltipPosition="bottom"
+                    pTooltip="Delete" (onClick)="confirmDelete(book)" />
+        </td>
+      </tr>
+    </ng-template>
+
+    <ng-template #emptymessage>
+      <tr>
+        <td colspan="8" style="text-align:center; padding: 2rem;">
+          <i class="pi pi-inbox" style="font-size: 2rem;"></i>
+          <div style="margin-top: 0.5rem;">No books found</div>
+        </td>
+      </tr>
+    </ng-template>
+  </p-table>
+</div>
+
+<p-dialog [header]="isEditMode ? 'Edit Book' : 'New Book'"
+          [(visible)]="showFormDialog"
+          [modal]="true"
+          [style]="{ width: '560px' }"
+          [draggable]="false">
+
+  <form [formGroup]="bookForm" (ngSubmit)="submitForm()">
+    <div class="form-body">
+      <div class="form-field">
+        <label>Title <span style="color:red">*</span></label>
+        <input pInputText formControlName="title" placeholder="Laskar Pelangi"/>
+        @if (hasError('title')) {
+          <small style="color:red">{{ getError('title') }}</small>
+        }
+      </div>
+
+      <div class="form-row">
+        <div class="form-field grow">
+          <label>Book Code <span style="color:red">*</span></label>
+          <input pInputText formControlName="bookCode" placeholder="BK-001" />
+          @if (hasError('bookCode')) {
+            <small style="color:red">{{ getError('bookCode') }}</small>
+          }
+        </div>
+        <div class="form-field grow">
+          <label>Category <span style="color:red">*</span></label>
+          <p-select [options]="categoryOptions" formControlName="category" placeholder="Select category" />
+          @if (hasError('category')) {
+            <small style="color:red">{{ getError('category') }}</small>
+          }
+        </div>
+      </div>
+
+      <div class="form-field">
+        <label>Author <span style="color:red">*</span></label>
+        <input pInputText formControlName="author" placeholder="Andrea Hirata" />
+        @if (hasError('author')) {
+          <small style="color:red">{{ getError('author') }}</small>
+        }
+      </div>
+
+      <div class="form-row">
+        <div class="form-field grow">
+          <label>Publisher</label>
+          <input pInputText formControlName="publisher" placeholder="Gramedia" />
+        </div>
+        <div class="form-field grow">
+          <label>Publish Date</label>
+          <p-datepicker formControlName="publishDate" [showIcon]="true" dateFormat="yy-mm-dd" appendTo="body" />
+        </div>
+      </div>
+
+      <div class="form-field">
+        <label>Stock <span style="color:red">*</span></label>
+        <p-inputnumber formControlName="stock" [min]="1" />
+        @if (hasError('stock')) {
+          <small style="color:red">{{ getError('stock') }}</small>
+        }
+      </div>
+
+      <div class="form-field">
+        <label>Description</label>
+        <textarea pTextarea formControlName="description" rows="3" placeholder="Optional description"></textarea>
+      </div>
+    </div>
+
+    <div class="dialog-actions">
+      <p-button label="Cancel" severity="secondary" [outlined]="true" type="button" (onClick)="showFormDialog = false" />
+      <p-button label="Save" type="submit" [loading]="submitting" />
+    </div>
+  </form>
+</p-dialog>
+
+<p-dialog header="Book Detail"
+          [(visible)]="showDetailDialog"
+          [modal]="true"
+          [style]="{ width: '500px' }"
+          [draggable]="false">
+
+  @if (selectedBook) {
+    <div class="detail-body">
+      <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem;">
+        <div>
+          <div style="font-weight:600; font-size: 0.85rem;">Book Code</div>
+          <div>{{ selectedBook.bookCode }}</div>
+        </div>
+        <div>
+          <div style="font-weight:600; font-size: 0.85rem;">Status</div>
+          <p-tag [value]="selectedBook.status" [severity]="getStatusSeverity(selectedBook.status)" />
+        </div>
+        <div style="grid-column: 1 / -1;">
+          <div style="font-weight:600; font-size: 0.85rem;">Title</div>
+          <div>{{ selectedBook.title }}</div>
+        </div>
+        <div>
+          <div style="font-weight:600; font-size: 0.85rem;">Category</div>
+          <div>{{ selectedBook.category }}</div>
+        </div>
+        <div>
+          <div style="font-weight:600; font-size: 0.85rem;">Author</div>
+          <div>{{ selectedBook.author }}</div>
+        </div>
+        <div>
+          <div style="font-weight:600; font-size: 0.85rem;">Publisher</div>
+          <div>{{ selectedBook.publisher || '-' }}</div>
+        </div>
+        <div>
+          <div style="font-weight:600; font-size: 0.85rem;">Publish Date</div>
+          <div>{{ selectedBook.publishDate || '-' }}</div>
+        </div>
+        <div>
+          <div style="font-weight:600; font-size: 0.85rem;">Total Stock</div>
+          <div>{{ selectedBook.stock }}</div>
+        </div>
+        <div>
+          <div style="font-weight:600; font-size: 0.85rem;">Available Stock</div>
+          <div>{{ selectedBook.availableStock }}</div>
+        </div>
+        <div style="grid-column: 1 / -1;">
+          <div style="font-weight:600; font-size: 0.85rem;">Description</div>
+          <div>{{ selectedBook.description || '-' }}</div>
+        </div>
+      </div>
+    </div>
+  }
+
+  <div class="dialog-actions">
+    <p-button label="Close" severity="secondary" (onClick)="showDetailDialog = false" />
+  </div>
+</p-dialog>

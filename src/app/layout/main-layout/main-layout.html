@@ -1,0 +1,16 @@
+<p-toast position="top-right" />
+<p-confirmDialog />
+
+<div class="navbar-wrapper" style="margin-bottom: 0; border-radius: 0; border-bottom: 1px solid gray;">
+  <p-menubar [model]="items">
+    <ng-template #start>
+      <span style="font-weight: 700; font-size: 1.1rem; margin-right: 1rem;">
+        <i class="pi pi-graduation-cap" style="margin-right: 0.4rem;"></i>School Library
+      </span>
+    </ng-template>
+  </p-menubar>
+</div>
+
+<div style="padding: 1.5rem;">
+  <router-outlet />
+</div>

@@ -1,0 +1,229 @@
+<div>
+  <div class="page-header">
+    <h2 class="page-title">Book Rent</h2>
+    <p-button label="New Rent" icon="pi pi-plus" (onClick)="openCreateDialog()" />
+  </div>
+
+  <div class="filter-bar">
+    <p-select [options]="statusOptions" [(ngModel)]="selectedStatus"
+              placeholder="All Statuses" [showClear]="true"
+              (onChange)="onFilterChange()" style="width: 180px;" />
+  </div>
+
+  <p-table
+    [value]="rents"
+    [lazy]="true"
+    [paginator]="true"
+    [rows]="10"
+    [rowsPerPageOptions]="[10, 25, 50]"
+    [totalRecords]="totalRecords"
+    [loading]="loading"
+    (onLazyLoad)="onLazyLoad($event)"
+    [tableStyle]="{ 'min-width': '65rem' }">
+
+    <ng-template #header>
+      <tr>
+        <th>Transaction Code</th>
+        <th>Member</th>
+        <th>Book</th>
+        <th>Borrow Date</th>
+        <th>Due Date</th>
+        <th>Return Date</th>
+        <th style="text-align:center">Status</th>
+        <th>Fine</th>
+        <th style="text-align:center">Actions</th>
+      </tr>
+    </ng-template>
+
+    <ng-template #body let-rent>
+      <tr>
+        <td>{{ rent.transactionCode }}</td>
+        <td>{{ rent.member.name }}</td>
+        <td>{{ rent.book.title }}</td>
+        <td>{{ rent.borrowDate }}</td>
+        <td>{{ rent.dueDate }}</td>
+        <td>{{ rent.returnDate || '-' }}</td>
+        <td style="text-align:center">
+          <p-tag [value]="rent.status" [severity]="getStatusSeverity(rent.status)" />
+        </td>
+        <td>{{ rent.fine | number }}</td>
+        <td style="text-align:center">
+          <p-button icon="pi pi-eye" [rounded]="true" [text]="true" severity="info"
+                    pTooltip="View Detail" (onClick)="openDetailDialog(rent)" />
+
+          @if (rent.status === 'BORROWED' || rent.status === 'OVERDUE') {
+            <p-button icon="pi pi-replay" [rounded]="true" [text]="true" severity="success"
+                      pTooltip="Return Book" (onClick)="openReturnDialog(rent)" />
+          }
+
+          @if (rent.status === 'RETURNED') {
+            <p-button icon="pi pi-trash" [rounded]="true" [text]="true" severity="danger"
+                      pTooltip="Delete" (onClick)="confirmDelete(rent)" />
+          }
+
+        </td>
+      </tr>
+    </ng-template>
+
+    <ng-template #emptymessage>
+      <tr>
+        <td colspan="9" style="text-align:center; padding: 2rem;">
+          <i class="pi pi-arrow-right-arrow-left" style="font-size: 2rem;"></i>
+          <div style="margin-top: 0.5rem;">No rent records found</div>
+        </td>
+      </tr>
+    </ng-template>
+  </p-table>
+</div>
+
+<p-dialog header="New Rent"
+          [(visible)]="showCreateDialog"
+          [modal]="true"
+          [style]="{ width: '520px' }"
+          [draggable]="false">
+
+  <form [formGroup]="createForm" (ngSubmit)="submitCreate()">
+    <div class="form-body">
+
+      <div class="form-field">
+        <label>Member <span style="color:red">*</span></label>
+        <p-select [options]="memberOptions" formControlName="memberId"
+                  placeholder="Select active member" [filter]="true" filterPlaceholder="Search member" appendTo="body" />
+
+        @if (hasCreateError('memberId')) {
+          <small style="color:red">Member is required</small>
+        }
+      </div>
+
+      <div class="form-field">
+        <label>Book <span style="color:red">*</span></label>
+        <p-select [options]="bookOptions" formControlName="bookId"
+                  placeholder="Select available book" [filter]="true" filterPlaceholder="Search book" appendTo="body" />
+        @if (hasCreateError('bookId')) {
+          <small style="color:red">Book is required</small>
+        }
+      </div>
+
+      <div class="form-field">
+        <label>Borrow Date <span style="color:red">*</span></label>
+        <p-datepicker formControlName="borrowDate" [showIcon]="true" dateFormat="yy-mm-dd" appendTo="body"/>
+
+        @if (hasCreateError('borrowDate')) {
+          <small style="color:red">Borrow date is required</small>
+        }
+      </div>
+
+      <div class="form-field">
+        <label>Notes</label>
+        <textarea pTextarea formControlName="notes" rows="2" placeholder="Optional notes"></textarea>
+      </div>
+
+    </div>
+
+    <div class="dialog-actions">
+      <p-button label="Cancel" severity="secondary" [outlined]="true" type="button" (onClick)="showCreateDialog = false" />
+      <p-button label="Create Rent" type="submit" [loading]="submitting" />
+    </div>
+  </form>
+</p-dialog>
+
+<p-dialog header="Return Book"
+          [(visible)]="showReturnDialog"
+          [modal]="true"
+          [style]="{ width: '440px' }"
+          [draggable]="false">
+
+  @if (selectedRent) {
+    <div style="padding: 0.75rem; border-radius: 6px; margin-bottom: 1rem;">
+      <div style="font-size: 0.9rem;">
+        <strong>{{ selectedRent.transactionCode }}</strong>
+        <p>{{ selectedRent.member.name }}</p>
+        <p>{{ selectedRent.book.title }}</p>
+      </div>
+      <div style="font-size: 0.85rem; margin-top: 0.25rem;">
+        Due: {{ selectedRent.dueDate }}
+      </div>
+    </div>
+  }
+
+  <form [formGroup]="returnForm" (ngSubmit)="submitReturn()">
+    <div class="form-body">
+
+      <div class="form-field">
+        <label>Return Date <span style="color:red">*</span></label>
+        <p-datepicker formControlName="returnDate" [showIcon]="true" dateFormat="yy-mm-dd" appendTo="body"/>
+
+        @if (hasReturnError('returnDate')) {
+          <small style="color:red">Return date is required</small>
+        }
+      </div>
+
+      <div class="form-field">
+        <label>Notes</label>
+        <textarea pTextarea formControlName="notes" rows="2" placeholder="Optional notes"></textarea>
+      </div>
+
+    </div>
+
+    <div class="dialog-actions">
+      <p-button label="Cancel" severity="secondary" [outlined]="true" type="button" (onClick)="showReturnDialog = false" />
+      <p-button label="Confirm Return" type="submit" [loading]="submitting" />
+    </div>
+  </form>
+</p-dialog>
+
+<p-dialog header="Rent Detail"
+          [(visible)]="showDetailDialog"
+          [modal]="true"
+          [style]="{ width: '500px' }"
+          [draggable]="false">
+
+  @if (selectedRent) {
+    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; margin-top: 0.5rem;">
+      <div style="grid-column: 1 / -1;">
+        <div style="font-weight:600; font-size: 0.85rem;">Transaction Code</div>
+        <div>{{ selectedRent.transactionCode }}</div>
+      </div>
+      <div>
+        <div style="font-weight:600; font-size: 0.85rem;">Status</div>
+        <p-tag [value]="selectedRent.status" [severity]="getStatusSeverity(selectedRent.status)" />
+      </div>
+      <div>
+        <div style="font-weight:600; font-size: 0.85rem;">Fine</div>
+        <div>Rp {{ selectedRent.fine | number }}</div>
+      </div>
+      <div>
+        <div style="font-weight:600; font-size: 0.85rem;">Member</div>
+        <div>{{ selectedRent.member.name }}</div>
+      </div>
+      <div>
+        <div style="font-weight:600; font-size: 0.85rem;">Student Number</div>
+        <div>{{ selectedRent.member.studentNumber }}</div>
+      </div>
+      <div style="grid-column: 1 / -1;">
+        <div style="font-weight:600; font-size: 0.85rem;">Book</div>
+        <div>{{ selectedRent.book.title }} [{{ selectedRent.book.bookCode }}]</div>
+      </div>
+      <div>
+        <div style="font-weight:600; font-size: 0.85rem;">Borrow Date</div>
+        <div>{{ selectedRent.borrowDate }}</div>
+      </div>
+      <div>
+        <div style="font-weight:600; font-size: 0.85rem;">Due Date</div>
+        <div>{{ selectedRent.dueDate }}</div>
+      </div>
+      <div>
+        <div style="font-weight:600; font-size: 0.85rem;">Return Date</div>
+        <div>{{ selectedRent.returnDate || '-' }}</div>
+      </div>
+      <div style="grid-column: 1 / -1;">
+        <div style="font-weight:600; font-size: 0.85rem;">Notes</div>
+        <div>{{ selectedRent.notes || '-' }}</div>
+      </div>
+    </div>
+  }
+
+  <div class="dialog-actions">
+    <p-button label="Close" severity="secondary" (onClick)="showDetailDialog = false" />
+  </div>
+</p-dialog>
